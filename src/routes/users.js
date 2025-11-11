@@ -3,21 +3,26 @@ import { User, Rental } from "../models/index.js";
 
 const router = express.Router();
 
-// POST /users - Add a new user
+// POST /users - Add a new user (kept for backward compatibility, but use /auth/register instead)
 router.post("/", async (req, res) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, password } = req.body;
 
     const user = new User({
       name,
       email,
+      password: password || "defaultpassword123", // Default password if not provided
     });
 
     await user.save();
 
     res.status(201).json({
       success: true,
-      data: user,
+      data: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+      },
     });
   } catch (error) {
     if (error.name === "ValidationError") {

@@ -1,21 +1,14 @@
 import express from "express";
-import { Rental, Car, User } from "../models/index.js";
+import { Rental, Car} from "../models/index.js";
+import { authenticate } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// POST /rentals - Rent a car
-router.post("/", async (req, res) => {
+// POST /rentals - Rent a car (protected)
+router.post("/", authenticate, async (req, res) => {
   try {
-    const { userId, carId, startDate } = req.body;
-
-    // Validate user exists
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        error: "User not found",
-      });
-    }
+    const { carId, startDate } = req.body;
+    const userId = req.user._id; // Get userId from authenticated user
 
     // Validate car exists and is available
     const car = await Car.findById(carId);
@@ -70,8 +63,8 @@ router.post("/", async (req, res) => {
   }
 });
 
-// PUT /rentals/:id/return - Return a car
-router.put("/:id/return", async (req, res) => {
+// PUT /rentals/:id/return - Return a car (protected)
+router.put("/:id/return", authenticate, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -80,6 +73,14 @@ router.put("/:id/return", async (req, res) => {
       return res.status(404).json({
         success: false,
         error: "Rental not found",
+      });
+    }
+
+    // Check if rental belongs to authenticated user
+    if (rental.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        error: "You can only return your own rentals",
       });
     }
 

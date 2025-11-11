@@ -1,21 +1,32 @@
 import "dotenv/config";
 import pino from "pino";
-import { buildApp } from "./app.js";
+import app from "./app.js";
 import { connectDB } from "./db.js";
 
-const logger = pino({ level: process.env.LOG_LEVEL || "info" });
-const app = buildApp();
+const logger = pino();
 
-const port = Number(process.env.PORT || 3000);
+const PORT = process.env.PORT || 3000;
+const NODE_ENV = process.env.NODE_ENV || "development";
 
-// Connect to MongoDB, then start server
-connectDB()
-  .then(() => {
-    app.listen(port, () => {
-      logger.info({ port, env: process.env.NODE_ENV || "development" }, "server started");
+const startServer = async () => {
+  try {
+    // Connect to database
+    await connectDB();
+
+    // Start server
+    app.listen(PORT, () => {
+      logger.info(
+        {
+          port: PORT,
+          env: NODE_ENV,
+        },
+        "server started"
+      );
     });
-  })
-  .catch((err) => {
-    logger.error({ error: err.message }, "Failed to start server");
+  } catch (error) {
+    logger.error({ error: error.message }, "Failed to start server");
     process.exit(1);
-  });
+  }
+};
+
+startServer();

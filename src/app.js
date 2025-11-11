@@ -1,27 +1,33 @@
 import express from "express";
-import helmet from "helmet";
-import cors from "cors";
-import carRoutes from "./routes/cars.js";
-import userRoutes from "./routes/users.js";
-import rentalRoutes from "./routes/rentals.js";
+import carsRouter from "./routes/cars.js";
+import usersRouter from "./routes/users.js";
+import rentalsRouter from "./routes/rentals.js";
+import authRouter from "./routes/auth.js";
 
-export function buildApp() {
-  const app = express();
+const app = express();
 
-  app.disable("x-powered-by");
-  app.use(helmet());
-  app.use(cors());
-  app.use(express.json());
+// Middleware
+app.use(express.json());
 
-  // Health check
-  app.get("/health", (req, res) => {
-    res.status(200).json({ status: "ok" });
+// Health check
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
   });
+});
 
-  // API routes
-  app.use("/cars", carRoutes);
-  app.use("/users", userRoutes);
-  app.use("/rentals", rentalRoutes);
+// Routes
+app.use("/auth", authRouter);
+app.use("/cars", carsRouter);
+app.use("/users", usersRouter);
+app.use("/rentals", rentalsRouter);
 
-  return app;
-}
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    error: "Route not found",
+  });
+});
+
+export default app;
